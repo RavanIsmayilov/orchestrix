@@ -1,0 +1,97 @@
+spring:
+  application:
+    name: orchestrix
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/orchestrix}
+    username: ${DB_USERNAME:orchestrix}
+    password: ${DB_PASSWORD:orchestrix}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        retry:
+          enabled: true
+          max-attempts: 3
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+orchestrix:
+  jwt:
+    secret: ${JWT_SECRET:change-me-please-change-me-please-32bytes-minimum}
+    access-token-ttl-seconds: ${JWT_ACCESS_TTL:900}
+    refresh-token-ttl-seconds: ${JWT_REFRESH_TTL:1209600}
+    issuer: ${JWT_ISSUER:orchestrix}
+  security:
+    api-key-header: X-Api-Key
+  rate-limit:
+    enabled: true
+    requests-per-minute: ${RATE_LIMIT_RPM:120}
+  scheduler:
+    tick-interval-ms: ${SCHEDULER_TICK_MS:5000}
+    lock-at-least-ms: 1000
+    lock-at-most-ms: 30000
+  worker:
+    lease-duration-seconds: ${WORKER_LEASE_SECONDS:60}
+    heartbeat-grace-seconds: ${WORKER_HEARTBEAT_GRACE_SECONDS:30}
+  outbox:
+    relay-interval-ms: ${OUTBOX_RELAY_MS:2000}
+    batch-size: ${OUTBOX_BATCH_SIZE:100}
+  execution:
+    default-timeout-seconds: ${EXECUTION_DEFAULT_TIMEOUT_SECONDS:3600}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    redis:
+      enabled: true
+    rabbit:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n"
