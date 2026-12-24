@@ -1,11 +1,13 @@
 import type { Workflow } from '@/features/workflows/types'
 import { nextCronTime } from './cron'
+import { openDeadLetters } from './executions'
 import { SAMPLE_WORKERS, SAMPLE_WORKFLOWS } from './sample-workflows'
 import { advanceTo } from './simulation'
 import { createId, type DemoStore, toInstant } from './store'
 
 const HISTORY_MS = 8 * 60_000
 const DAY_MS = 24 * 60 * 60_000
+const MAX_TRIES = 20
 const NIGHTLY = '0 2 * * *'
 
 const emptyStore = (now: number): DemoStore => ({
@@ -54,7 +56,7 @@ function addSchedule(store: DemoStore) {
   })
 }
 
-export function createSampleStore(now: number) {
+function simulateHistory(now: number) {
   const store = emptyStore(now - HISTORY_MS)
   addWorkflows(store)
   addSchedule(store)
@@ -66,5 +68,13 @@ export function createSampleStore(now: number) {
     activeTaskCount: 0,
   }))
   advanceTo(store, now)
+  return store
+}
+
+export function createSampleStore(now: number) {
+  let store = simulateHistory(now)
+  for (let tries = 1; tries < MAX_TRIES && openDeadLetters(store).length === 0; tries += 1) {
+    store = simulateHistory(now)
+  }
   return store
 }
