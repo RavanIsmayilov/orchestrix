@@ -15,6 +15,9 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        # jjwt brings Jackson 2, which Hibernate would choose, but the entities use Jackson 3.
+        type:
+          json_format_mapper: org.hibernate.type.format.jackson.Jackson3JsonFormatMapper
         format_sql: false
   flyway:
     enabled: true

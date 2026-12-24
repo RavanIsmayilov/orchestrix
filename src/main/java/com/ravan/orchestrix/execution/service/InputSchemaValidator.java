@@ -1,6 +1,6 @@
 package com.ravan.orchestrix.execution.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.ravan.orchestrix.common.exception.ValidationException;
 import java.util.Iterator;
 import org.springframework.stereotype.Component;
@@ -12,7 +12,7 @@ public class InputSchemaValidator {
         if (schema == null || schema.isMissingNode() || schema.isNull()) {
             return;
         }
-        JsonNode effectiveInput = input == null ? com.fasterxml.jackson.databind.node.NullNode.getInstance() : input;
+        JsonNode effectiveInput = input == null ? tools.jackson.databind.node.NullNode.getInstance() : input;
         validateNode(schema, effectiveInput, "$");
     }
 
@@ -34,7 +34,7 @@ public class InputSchemaValidator {
 
         JsonNode properties = schema.get("properties");
         if (properties != null && properties.isObject() && value.isObject()) {
-            Iterator<String> fieldNames = properties.fieldNames();
+            Iterator<String> fieldNames = properties.propertyNames().iterator();
             while (fieldNames.hasNext()) {
                 String field = fieldNames.next();
                 JsonNode fieldSchema = properties.get(field);

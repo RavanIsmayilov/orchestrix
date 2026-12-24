@@ -4,7 +4,7 @@ A distributed workflow and background-job orchestration engine, built as a modul
 
 ## Stack
 
-Java 21, Spring Boot 3.4, Spring Security (JWT + API keys), Spring Data JPA, PostgreSQL 16, Flyway, Redis, RabbitMQ, MapStruct, springdoc-openapi.
+Java 21, Spring Boot 4.2, Spring Security (JWT + API keys), Spring Data JPA, PostgreSQL 16, Flyway, Redis, RabbitMQ, MapStruct, springdoc-openapi.
 
 ## Core concepts
 

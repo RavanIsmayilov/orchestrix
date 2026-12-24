@@ -1,7 +1,7 @@
 package com.ravan.orchestrix.queue.consumer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.ravan.orchestrix.event.ProcessedEvent;
 import com.ravan.orchestrix.event.ProcessedEventRepository;
 import com.ravan.orchestrix.queue.config.RabbitMqConfig;

@@ -1,7 +1,7 @@
 package com.ravan.orchestrix.execution.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.ravan.orchestrix.metrics.OrchestrixMetrics;
 import com.ravan.orchestrix.common.exception.ConflictException;
 import com.ravan.orchestrix.common.exception.IdempotencyConflictException;

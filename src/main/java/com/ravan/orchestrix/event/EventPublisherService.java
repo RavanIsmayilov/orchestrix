@@ -1,6 +1,6 @@
 package com.ravan.orchestrix.event;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.ravan.orchestrix.outbox.entity.OutboxEvent;
 import com.ravan.orchestrix.outbox.entity.OutboxStatus;
 import com.ravan.orchestrix.outbox.repository.OutboxEventRepository;
