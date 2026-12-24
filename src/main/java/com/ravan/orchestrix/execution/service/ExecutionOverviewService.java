@@ -1,6 +1,7 @@
 package com.ravan.orchestrix.execution.service;
 
 import com.ravan.orchestrix.common.entity.BaseEntity;
+import com.ravan.orchestrix.deadletter.dto.DeadLetterResponse;
 import com.ravan.orchestrix.definition.entity.WorkflowVersion;
 import com.ravan.orchestrix.definition.repository.WorkflowVersionRepository;
 import com.ravan.orchestrix.execution.dto.ExecutionDetailResponse;
@@ -14,6 +15,7 @@ import com.ravan.orchestrix.execution.entity.WorkflowExecutionStatus;
 import com.ravan.orchestrix.execution.mapper.ExecutionMapper;
 import com.ravan.orchestrix.execution.repository.TaskAttemptRepository;
 import com.ravan.orchestrix.execution.repository.TaskExecutionRepository;
+import com.ravan.orchestrix.execution.repository.WorkflowExecutionRepository;
 import com.ravan.orchestrix.worker.entity.Worker;
 import com.ravan.orchestrix.worker.repository.WorkerRepository;
 import com.ravan.orchestrix.workflow.entity.WorkflowDefinition;
@@ -26,6 +28,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
@@ -36,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExecutionOverviewService {
 
     private final ExecutionService executions;
+    private final WorkflowExecutionRepository executionRepository;
     private final TaskExecutionRepository tasks;
     private final TaskAttemptRepository attempts;
     private final WorkflowDefinitionRepository definitions;
@@ -43,11 +47,13 @@ public class ExecutionOverviewService {
     private final WorkerRepository workers;
     private final ExecutionMapper mapper;
 
-    public ExecutionOverviewService(ExecutionService executions, TaskExecutionRepository tasks,
+    public ExecutionOverviewService(ExecutionService executions, WorkflowExecutionRepository executionRepository,
+                                    TaskExecutionRepository tasks,
                                     TaskAttemptRepository attempts, WorkflowDefinitionRepository definitions,
                                     WorkflowVersionRepository versions, WorkerRepository workers,
                                     ExecutionMapper mapper) {
         this.executions = executions;
+        this.executionRepository = executionRepository;
         this.tasks = tasks;
         this.attempts = attempts;
         this.definitions = definitions;
@@ -58,7 +64,20 @@ public class ExecutionOverviewService {
 
     public Page<ExecutionSummaryResponse> list(UUID tenantId, UUID workflowId, WorkflowExecutionStatus status,
                                                Pageable pageable) {
-        Page<WorkflowExecution> page = executions.list(tenantId, workflowId, status, pageable);
+        return summarize(executions.list(tenantId, workflowId, status, pageable));
+    }
+
+    public Page<DeadLetterResponse> openDeadLetters(UUID tenantId, Pageable pageable) {
+        Page<TaskExecution> page = tasks.findOpenDeadLetters(tenantId, pageable);
+        List<WorkflowExecution> affected = executionRepository.findAllById(
+                page.stream().map(TaskExecution::getWorkflowExecutionId).collect(Collectors.toSet()));
+        Map<UUID, ExecutionSummaryResponse> summaries = summarize(new PageImpl<>(affected)).stream()
+                .collect(Collectors.toMap(ExecutionSummaryResponse::id, Function.identity()));
+        return page.map(task -> new DeadLetterResponse(mapper.toResponse(task),
+                summaries.get(task.getWorkflowExecutionId())));
+    }
+
+    private Page<ExecutionSummaryResponse> summarize(Page<WorkflowExecution> page) {
         var definitionsById = byId(definitions, page.stream().map(WorkflowExecution::getWorkflowDefinitionId).collect(Collectors.toSet()));
         var versionsById = byId(versions, page.stream().map(WorkflowExecution::getWorkflowVersionId).collect(Collectors.toSet()));
         return page.map(execution -> summarize(execution,

@@ -66,6 +66,17 @@ class TaskOperatorApiTest {
         assertThat(api.get("/api/v1/executions?status=RUNNING").get("content").size()).isZero();
     }
 
+    @Test
+    void deadLetterHoldsATaskUntilItIsRetried() {
+        JsonNode open = api.get("/api/v1/dead-letter").get("content");
+        assertThat(open.size()).isEqualTo(1);
+        assertThat(open.get(0).get("execution").get("workflowName").asText()).isEqualTo(api.name());
+
+        api.post(operatorPath("first", "retry"), Map.of());
+
+        assertThat(api.get("/api/v1/dead-letter").get("content").size()).isZero();
+    }
+
     private String operatorPath(String taskKey, String action) {
         return "/api/v1/tasks/" + run(taskKey).get("task").get("id").asText() + "/" + action;
     }
