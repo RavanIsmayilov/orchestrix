@@ -2,6 +2,7 @@ package com.ravan.orchestrix.execution.service;
 
 import com.ravan.orchestrix.event.EventPublisherService;
 import com.ravan.orchestrix.event.OrchestrixEventType;
+import com.ravan.orchestrix.execution.entity.TaskAttemptStatus;
 import com.ravan.orchestrix.execution.entity.TaskExecution;
 import com.ravan.orchestrix.execution.entity.TaskExecutionStatus;
 import com.ravan.orchestrix.execution.entity.WorkflowExecution;
@@ -31,16 +32,19 @@ public class ExecutionLifecycleScheduler {
     private final TaskExecutionRepository taskExecutionRepository;
     private final WorkflowStateMachine workflowStateMachine;
     private final EventPublisherService eventPublisherService;
+    private final TaskAttemptRecorder attemptRecorder;
     private final OrchestrixMetrics metrics;
 
     public ExecutionLifecycleScheduler(WorkflowExecutionRepository workflowExecutionRepository,
                                         TaskExecutionRepository taskExecutionRepository,
                                         WorkflowStateMachine workflowStateMachine,
-                                        EventPublisherService eventPublisherService, OrchestrixMetrics metrics) {
+                                        EventPublisherService eventPublisherService,
+                                        TaskAttemptRecorder attemptRecorder, OrchestrixMetrics metrics) {
         this.workflowExecutionRepository = workflowExecutionRepository;
         this.taskExecutionRepository = taskExecutionRepository;
         this.workflowStateMachine = workflowStateMachine;
         this.eventPublisherService = eventPublisherService;
+        this.attemptRecorder = attemptRecorder;
         this.metrics = metrics;
     }
 
@@ -56,6 +60,7 @@ public class ExecutionLifecycleScheduler {
             metrics.executionFailed();
             for (TaskExecution task : taskExecutionRepository.findByWorkflowExecutionId(execution.getId())) {
                 if (!isTerminal(task.getStatus())) {
+                    attemptRecorder.finished(task, TaskAttemptStatus.CANCELLED);
                     task.setStatus(TaskExecutionStatus.CANCELLED);
                     task.setCompletedAt(Instant.now());
                     taskExecutionRepository.save(task);

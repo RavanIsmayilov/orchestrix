@@ -1,12 +1,12 @@
 package com.ravan.orchestrix.deadletter.controller;
 
 import com.ravan.orchestrix.common.security.CurrentPrincipal;
+import com.ravan.orchestrix.deadletter.dto.DeadLetterResponse;
 import com.ravan.orchestrix.deadletter.dto.SkipTaskRequest;
 import com.ravan.orchestrix.execution.dto.TaskExecutionResponse;
-import com.ravan.orchestrix.execution.entity.TaskExecutionStatus;
 import com.ravan.orchestrix.execution.mapper.ExecutionMapper;
-import com.ravan.orchestrix.execution.repository.TaskExecutionRepository;
-import com.ravan.orchestrix.execution.service.TaskLeaseService;
+import com.ravan.orchestrix.execution.service.ExecutionOverviewService;
+import com.ravan.orchestrix.execution.service.TaskOperatorService;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,30 +24,29 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/dead-letter")
 public class DeadLetterController {
 
-    private final TaskExecutionRepository taskExecutionRepository;
+    private final ExecutionOverviewService overview;
     private final ExecutionMapper executionMapper;
-    private final TaskLeaseService taskLeaseService;
+    private final TaskOperatorService taskOperatorService;
 
-    public DeadLetterController(TaskExecutionRepository taskExecutionRepository, ExecutionMapper executionMapper,
-                                 TaskLeaseService taskLeaseService) {
-        this.taskExecutionRepository = taskExecutionRepository;
+    public DeadLetterController(ExecutionOverviewService overview, ExecutionMapper executionMapper,
+                                 TaskOperatorService taskOperatorService) {
+        this.overview = overview;
         this.executionMapper = executionMapper;
-        this.taskLeaseService = taskLeaseService;
+        this.taskOperatorService = taskOperatorService;
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('OWNER','ADMIN','OPERATOR')")
-    public Page<TaskExecutionResponse> list(@RequestParam(defaultValue = "0") int page,
+    public Page<DeadLetterResponse> list(@RequestParam(defaultValue = "0") int page,
                                              @RequestParam(defaultValue = "20") int size) {
         PageRequest pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return taskExecutionRepository.findByTenantIdAndStatus(CurrentPrincipal.tenantId(),
-                TaskExecutionStatus.DEAD_LETTERED, pageable).map(executionMapper::toResponse);
+        return overview.openDeadLetters(CurrentPrincipal.tenantId(), pageable);
     }
 
     @PostMapping("/{taskId}/retry")
     @PreAuthorize("hasAnyRole('OWNER','ADMIN','OPERATOR')")
     public TaskExecutionResponse retry(@PathVariable UUID taskId) {
-        return executionMapper.toResponse(taskLeaseService.manualRetry(CurrentPrincipal.tenantId(),
+        return executionMapper.toResponse(taskOperatorService.retry(CurrentPrincipal.tenantId(),
                 CurrentPrincipal.userId(), taskId));
     }
 
@@ -55,7 +54,7 @@ public class DeadLetterController {
     @PreAuthorize("hasAnyRole('OWNER','ADMIN','OPERATOR')")
     public TaskExecutionResponse skip(@PathVariable UUID taskId, @RequestBody(required = false) SkipTaskRequest request) {
         String resolution = request == null ? null : request.resolution();
-        return executionMapper.toResponse(taskLeaseService.skip(CurrentPrincipal.tenantId(), CurrentPrincipal.userId(),
+        return executionMapper.toResponse(taskOperatorService.skip(CurrentPrincipal.tenantId(), CurrentPrincipal.userId(),
                 taskId, resolution));
     }
 }

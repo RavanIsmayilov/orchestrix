@@ -24,6 +24,22 @@ public interface TaskExecutionRepository extends JpaRepository<TaskExecution, UU
 
     Page<TaskExecution> findByTenantIdAndStatus(UUID tenantId, TaskExecutionStatus status, Pageable pageable);
 
+    @Query("""
+            select t from TaskExecution t join WorkflowExecution e on e.id = t.workflowExecutionId
+            where t.tenantId = :tenantId and t.status = 'DEAD_LETTERED'
+              and ((t.compensation = false and e.status in ('RUNNING', 'FAILED'))
+                or (t.compensation = true and e.status = 'COMPENSATING'))
+            """)
+    Page<TaskExecution> findOpenDeadLetters(@Param("tenantId") UUID tenantId, Pageable pageable);
+
+    @Query("""
+            select count(t) from TaskExecution t join WorkflowExecution e on e.id = t.workflowExecutionId
+            where t.tenantId = :tenantId and t.status = 'DEAD_LETTERED'
+              and ((t.compensation = false and e.status in ('RUNNING', 'FAILED'))
+                or (t.compensation = true and e.status = 'COMPENSATING'))
+            """)
+    long countOpenDeadLetters(@Param("tenantId") UUID tenantId);
+
     long countByStatus(TaskExecutionStatus status);
 
     long countByTenantIdAndStatus(UUID tenantId, TaskExecutionStatus status);

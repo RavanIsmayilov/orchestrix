@@ -45,7 +45,7 @@ public class OperationalSummaryController {
                 workflowExecutionRepository.countByTenantIdAndStatus(tenantId, WorkflowExecutionStatus.SUCCEEDED),
                 workflowExecutionRepository.countByTenantIdAndStatus(tenantId, WorkflowExecutionStatus.FAILED),
                 taskExecutionRepository.countByTenantIdAndStatus(tenantId, TaskExecutionStatus.READY),
-                taskExecutionRepository.countByTenantIdAndStatus(tenantId, TaskExecutionStatus.DEAD_LETTERED),
+                taskExecutionRepository.countOpenDeadLetters(tenantId),
                 taskExecutionRepository.countByTenantIdAndStatus(tenantId, TaskExecutionStatus.RETRY_WAIT),
                 onlineWorkers,
                 outboxEventRepository.countByStatus(OutboxStatus.PENDING));

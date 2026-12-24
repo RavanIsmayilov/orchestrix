@@ -2,6 +2,7 @@ package com.ravan.orchestrix.execution.service;
 
 import com.ravan.orchestrix.event.EventPublisherService;
 import com.ravan.orchestrix.event.OrchestrixEventType;
+import com.ravan.orchestrix.execution.entity.TaskAttemptStatus;
 import com.ravan.orchestrix.execution.entity.TaskExecution;
 import com.ravan.orchestrix.execution.entity.TaskExecutionStatus;
 import com.ravan.orchestrix.execution.repository.TaskExecutionRepository;
@@ -21,13 +22,16 @@ public class LeaseRecoveryScheduler {
     private final TaskExecutionRepository taskExecutionRepository;
     private final WorkerRepository workerRepository;
     private final EventPublisherService eventPublisherService;
+    private final TaskAttemptRecorder attemptRecorder;
     private final OrchestrixMetrics metrics;
 
     public LeaseRecoveryScheduler(TaskExecutionRepository taskExecutionRepository, WorkerRepository workerRepository,
-                                   EventPublisherService eventPublisherService, OrchestrixMetrics metrics) {
+                                   EventPublisherService eventPublisherService,
+                                   TaskAttemptRecorder attemptRecorder, OrchestrixMetrics metrics) {
         this.taskExecutionRepository = taskExecutionRepository;
         this.workerRepository = workerRepository;
         this.eventPublisherService = eventPublisherService;
+        this.attemptRecorder = attemptRecorder;
         this.metrics = metrics;
     }
 
@@ -45,6 +49,7 @@ public class LeaseRecoveryScheduler {
                     workerRepository.save(worker);
                 });
             }
+            attemptRecorder.finished(task, TaskAttemptStatus.LEASE_EXPIRED);
             task.setStatus(TaskExecutionStatus.READY);
             task.setAvailableAt(now);
             task.setLeaseOwner(null);

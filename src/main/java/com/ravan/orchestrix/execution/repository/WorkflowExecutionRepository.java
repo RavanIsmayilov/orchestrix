@@ -24,6 +24,9 @@ public interface WorkflowExecutionRepository extends JpaRepository<WorkflowExecu
 
     Page<WorkflowExecution> findByTenantIdAndWorkflowDefinitionId(UUID tenantId, UUID workflowDefinitionId, Pageable pageable);
 
+    Page<WorkflowExecution> findByTenantIdAndWorkflowDefinitionIdAndStatus(UUID tenantId, UUID workflowDefinitionId,
+                                                                           WorkflowExecutionStatus status, Pageable pageable);
+
     Page<WorkflowExecution> findByTenantIdAndStatus(UUID tenantId, WorkflowExecutionStatus status, Pageable pageable);
 
     /** Two tasks that finish at once must not each miss that the other one is done. */

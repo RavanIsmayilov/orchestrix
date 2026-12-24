@@ -2,3 +2,8 @@ target
 .git
 deploy
 docs
+frontend/node_modules
+frontend/test-results
+frontend/.tanstack
+src/main/resources/static
+frontend/dist

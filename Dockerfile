@@ -1,8 +1,16 @@
+FROM node:24-alpine AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend ./
+RUN npm run build
+
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
 COPY pom.xml ./
 RUN mvn --batch-mode --no-transfer-progress dependency:go-offline
 COPY src ./src
+COPY --from=frontend /src/src/main/resources/static ./src/main/resources/static
 RUN mvn --batch-mode --no-transfer-progress package -DskipTests \
   && java -Djarmode=tools -jar target/orchestrix.jar extract --layers --launcher --destination /layers
 
