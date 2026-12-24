@@ -1,5 +1,5 @@
-import { z } from 'zod'
 import { parseJson } from '@/shared/lib/json'
+import { z } from '@/shared/lib/zod'
 import type { GraphDefinition } from './types'
 
 const taskSchema = z.looseObject({

@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import { z } from 'zod'
 import { useExecution } from '@/features/executions/api'
 import { ExecutionView } from '@/features/executions/execution-view'
+import { z } from '@/shared/lib/zod'
 import { QueryBoundary } from '@/shared/ui/query-boundary'
 
 export const Route = createFileRoute('/_app/executions/$executionId')({

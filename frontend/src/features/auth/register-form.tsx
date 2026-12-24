@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { z } from 'zod'
+import { z } from '@/shared/lib/zod'
 import { Button } from '@/shared/ui/button'
 import { TextField } from '@/shared/ui/field'
 import { FormError } from '@/shared/ui/form-error'

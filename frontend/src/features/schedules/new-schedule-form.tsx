@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
-import { z } from 'zod'
 import type { Workflow } from '@/features/workflows/types'
+import { z } from '@/shared/lib/zod'
 import { Button } from '@/shared/ui/button'
 import { DialogActions } from '@/shared/ui/dialog'
 import { TextField } from '@/shared/ui/field'
