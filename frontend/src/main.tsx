@@ -17,6 +17,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
+if (import.meta.env.MODE === 'demo') {
+  const { startDemo } = await import('./demo')
+  startDemo()
+}
+
 const root = document.getElementById('root')
 if (!root) throw new Error('The page has no root element')
 

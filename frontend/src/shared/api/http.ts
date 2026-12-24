@@ -16,11 +16,19 @@ export interface RequestOptions {
   signal?: AbortSignal
 }
 
+type Transport = (url: string, options: RequestInit) => Promise<Response>
+
+let transport: Transport = (url, options) => fetch(url, options)
+
+export const replaceTransport = (replacement: Transport) => {
+  transport = replacement
+}
+
 const REFRESH_LOCK = 'orchestrix.refresh'
 
 async function send(path: string, options: RequestOptions, accessToken?: string) {
   try {
-    return await fetch(`/api/v1${path}`, {
+    return await transport(`/api/v1${path}`, {
       method: options.method ?? 'GET',
       signal: options.signal,
       headers: {

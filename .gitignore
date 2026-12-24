@@ -5,6 +5,7 @@ target/
 .vscode/
 .env
 node_modules/
+frontend/dist/
 frontend/test-results/
 frontend/.tanstack/
 src/main/resources/static/
