@@ -3,6 +3,7 @@ package com.ravan.orchestrix.execution.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.ravan.orchestrix.metrics.OrchestrixMetrics;
 import com.ravan.orchestrix.definition.dag.GraphAccessor;
 import com.ravan.orchestrix.definition.dto.GraphDefinitionDto;
 import com.ravan.orchestrix.definition.dto.TaskDefinitionDto;
@@ -16,6 +17,7 @@ import com.ravan.orchestrix.execution.entity.WorkflowExecutionStatus;
 import com.ravan.orchestrix.execution.repository.TaskExecutionRepository;
 import com.ravan.orchestrix.execution.repository.WorkflowExecutionRepository;
 import com.ravan.orchestrix.execution.state.WorkflowStateMachine;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,7 @@ public class TaskGraphEngine {
     private final WorkflowStateMachine workflowStateMachine;
     private final EventPublisherService eventPublisherService;
     private final CompensationService compensationService;
+    private final OrchestrixMetrics metrics;
     private final ObjectMapper objectMapper;
 
     private static final Set<TaskExecutionStatus> FAILURE_TERMINAL = Set.of(
@@ -46,7 +49,7 @@ public class TaskGraphEngine {
                             ConditionEvaluator conditionEvaluator, ExecutionContextBuilder contextBuilder,
                             TaskInputResolver taskInputResolver, WorkflowStateMachine workflowStateMachine,
                             EventPublisherService eventPublisherService, CompensationService compensationService,
-                            ObjectMapper objectMapper) {
+                            OrchestrixMetrics metrics, ObjectMapper objectMapper) {
         this.taskExecutionRepository = taskExecutionRepository;
         this.workflowExecutionRepository = workflowExecutionRepository;
         this.graphAccessor = graphAccessor;
@@ -56,6 +59,7 @@ public class TaskGraphEngine {
         this.workflowStateMachine = workflowStateMachine;
         this.eventPublisherService = eventPublisherService;
         this.compensationService = compensationService;
+        this.metrics = metrics;
         this.objectMapper = objectMapper;
     }
 
@@ -170,6 +174,7 @@ public class TaskGraphEngine {
                 workflowStateMachine.assertTransition(execution.getStatus(), WorkflowExecutionStatus.FAILED);
                 execution.setStatus(WorkflowExecutionStatus.FAILED);
                 execution.setCompletedAt(Instant.now());
+                metrics.executionFailed();
                 execution.setError("One or more tasks failed terminally.");
                 workflowExecutionRepository.save(execution);
                 eventPublisherService.publish(execution.getTenantId(), execution.getId(), OrchestrixEventType.EXECUTION_FAILED,
@@ -187,6 +192,8 @@ public class TaskGraphEngine {
             execution.setOutput(output);
             execution.setCompletedAt(Instant.now());
             workflowExecutionRepository.save(execution);
+            metrics.executionSucceeded();
+            metrics.recordExecutionDuration(Duration.between(execution.getStartedAt(), execution.getCompletedAt()).toMillis());
             eventPublisherService.publish(execution.getTenantId(), execution.getId(), OrchestrixEventType.EXECUTION_SUCCEEDED,
                     null, null, Map.of());
         }

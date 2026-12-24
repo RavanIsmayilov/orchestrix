@@ -10,6 +10,7 @@ import com.ravan.orchestrix.worker.repository.WorkerRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class LeaseRecoveryScheduler {
     }
 
     @Scheduled(fixedDelayString = "10000")
+    @SchedulerLock(name = "orchestrix-recover-expired-leases")
     @Transactional
     public void recoverExpiredLeases() {
         Instant now = Instant.now();

@@ -4,10 +4,12 @@ import com.ravan.orchestrix.execution.entity.WorkflowExecution;
 import com.ravan.orchestrix.execution.entity.WorkflowExecutionStatus;
 import java.util.List;
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,6 +25,11 @@ public interface WorkflowExecutionRepository extends JpaRepository<WorkflowExecu
     Page<WorkflowExecution> findByTenantIdAndWorkflowDefinitionId(UUID tenantId, UUID workflowDefinitionId, Pageable pageable);
 
     Page<WorkflowExecution> findByTenantIdAndStatus(UUID tenantId, WorkflowExecutionStatus status, Pageable pageable);
+
+    /** Two tasks that finish at once must not each miss that the other one is done. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from WorkflowExecution e where e.id = :id")
+    Optional<WorkflowExecution> lockById(@Param("id") UUID id);
 
     List<WorkflowExecution> findByStatus(WorkflowExecutionStatus status);
 

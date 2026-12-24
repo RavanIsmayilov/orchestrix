@@ -2,6 +2,7 @@ package com.ravan.orchestrix.execution.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ravan.orchestrix.metrics.OrchestrixMetrics;
 import com.ravan.orchestrix.common.exception.ConflictException;
 import com.ravan.orchestrix.common.exception.IdempotencyConflictException;
 import com.ravan.orchestrix.common.exception.NotFoundException;
@@ -39,6 +40,7 @@ public class ExecutionService {
     private final WorkflowStateMachine workflowStateMachine;
     private final EventPublisherService eventPublisherService;
     private final TokenHasher tokenHasher;
+    private final OrchestrixMetrics metrics;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
 
@@ -47,7 +49,7 @@ public class ExecutionService {
                              WorkflowVersionRepository workflowVersionRepository, TaskGraphEngine taskGraphEngine,
                              InputSchemaValidator inputSchemaValidator, WorkflowStateMachine workflowStateMachine,
                              EventPublisherService eventPublisherService, TokenHasher tokenHasher,
-                             ObjectMapper objectMapper, EntityManager entityManager) {
+                             OrchestrixMetrics metrics, ObjectMapper objectMapper, EntityManager entityManager) {
         this.workflowExecutionRepository = workflowExecutionRepository;
         this.workflowDefinitionRepository = workflowDefinitionRepository;
         this.workflowVersionRepository = workflowVersionRepository;
@@ -56,6 +58,7 @@ public class ExecutionService {
         this.workflowStateMachine = workflowStateMachine;
         this.eventPublisherService = eventPublisherService;
         this.tokenHasher = tokenHasher;
+        this.metrics = metrics;
         this.objectMapper = objectMapper;
         this.entityManager = entityManager;
     }
@@ -120,6 +123,7 @@ public class ExecutionService {
         eventPublisherService.publish(tenantId, execution.getId(), OrchestrixEventType.EXECUTION_STARTED,
                 correlationId, null, Map.of());
 
+        metrics.executionStarted();
         taskGraphEngine.bootstrap(execution, version.getGraphDefinition());
         return execution;
     }

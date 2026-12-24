@@ -152,6 +152,7 @@ public class TaskLeaseService {
             return;
         }
         validateLeaseOwnership(task, workerId, leaseToken);
+        WorkflowExecution execution = lockExecution(task);
 
         taskStateMachine.assertTransition(task.getStatus(), TaskExecutionStatus.SUCCEEDED);
         task.setStatus(TaskExecutionStatus.SUCCEEDED);
@@ -166,7 +167,7 @@ public class TaskLeaseService {
         eventPublisherService.publish(tenantId, task.getId(), OrchestrixEventType.TASK_SUCCEEDED, null, null,
                 Map.of("taskKey", task.getTaskKey()));
 
-        progressExecution(task);
+        progressExecution(task, execution);
     }
 
     @Transactional
@@ -180,6 +181,7 @@ public class TaskLeaseService {
             return;
         }
         validateLeaseOwnership(task, workerId, leaseToken);
+        WorkflowExecution execution = lockExecution(task);
 
         ObjectNode errorNode = objectMapper.createObjectNode();
         errorNode.put("code", errorCode);
@@ -215,7 +217,7 @@ public class TaskLeaseService {
         }
 
         releaseWorkerCapacity(tenantId, workerId);
-        progressExecution(task);
+        progressExecution(task, execution);
     }
 
     @Transactional
@@ -243,6 +245,7 @@ public class TaskLeaseService {
         if (task.getStatus() != TaskExecutionStatus.DEAD_LETTERED) {
             throw new ConflictException("Only dead-lettered tasks can be skipped.");
         }
+        WorkflowExecution execution = lockExecution(task);
         ObjectNode output = objectMapper.createObjectNode();
         output.put("skipped", true);
         output.put("resolution", resolution == null ? "" : resolution);
@@ -253,13 +256,16 @@ public class TaskLeaseService {
         taskExecutionRepository.save(task);
         auditService.record(tenantId, actingUserId, ActorType.USER, "TASK_SKIPPED", "TaskExecution", task.getId(),
                 Map.of("resolution", String.valueOf(resolution)));
-        progressExecution(task);
+        progressExecution(task, execution);
         return task;
     }
 
-    private void progressExecution(TaskExecution task) {
-        WorkflowExecution execution = workflowExecutionRepository.findById(task.getWorkflowExecutionId())
+    private WorkflowExecution lockExecution(TaskExecution task) {
+        return workflowExecutionRepository.lockById(task.getWorkflowExecutionId())
                 .orElseThrow(() -> new NotFoundException("Workflow execution not found: " + task.getWorkflowExecutionId()));
+    }
+
+    private void progressExecution(TaskExecution task, WorkflowExecution execution) {
         WorkflowVersion version = workflowVersionRepository.findById(execution.getWorkflowVersionId())
                 .orElseThrow(() -> new NotFoundException("Workflow version not found."));
         if (task.isCompensation()) {

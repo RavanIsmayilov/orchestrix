@@ -15,6 +15,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +45,7 @@ public class ExecutionLifecycleScheduler {
     }
 
     @Scheduled(fixedDelayString = "10000")
+    @SchedulerLock(name = "orchestrix-sweep-timeouts")
     @Transactional
     public void sweepTimeouts() {
         for (WorkflowExecution execution : workflowExecutionRepository.findTimedOut(Instant.now())) {
@@ -65,6 +67,7 @@ public class ExecutionLifecycleScheduler {
     }
 
     @Scheduled(fixedDelayString = "10000")
+    @SchedulerLock(name = "orchestrix-sweep-cancellations")
     @Transactional
     public void sweepCancellations() {
         List<WorkflowExecution> cancelling = workflowExecutionRepository
