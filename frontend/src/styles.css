@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@xyflow/react/dist/base.css";
+
+@theme {
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-void: #0e0918;
+  --color-surface: #1a1624;
+  --color-shell: #2c2834;
+  --color-smoke: #3e3a46;
+  --color-wire: #7d76a0;
+  --color-ash: #d1cece;
+  --color-fog: #a59f9f;
+
+  --color-ember: #fd8925;
+  --color-ember-soft: #ffb070;
+  --color-signal: #6d9bff;
+  --color-signal-soft: #9dbcff;
+  --color-mint: #5fd6a0;
+  --color-mint-deep: #3f9f78;
+  --color-flare: #ff6a50;
+  --color-flare-soft: #ff9a86;
+
+  --background-image-ember: linear-gradient(30deg, #c85000, #d31400);
+  --background-image-ember-icon: linear-gradient(30deg, #fd8925, #ff0c00);
+  --background-image-signal-icon: linear-gradient(141deg, #077ac7, #6b21ef);
+
+  --shadow-ember: 0 0 44px rgb(253 137 37 / 0.25);
+  --shadow-popup: 0 20px 60px rgb(0 0 0 / 0.55);
+
+  --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+
+  @keyframes pulse-soft {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-smoke) transparent;
+    scrollbar-width: thin;
+  }
+
+  body {
+    @apply bg-void font-sans text-[15px] text-ash antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-signal-soft;
+  }
+
+  .react-flow {
+    --xy-attribution-background-color: transparent;
+  }
+
+  .react-flow__attribution a {
+    @apply text-fog;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
