@@ -19,7 +19,7 @@ public class WorkflowStateMachine {
         TRANSITIONS.put(QUEUED, EnumSet.of(RUNNING, CANCELLING, CANCELLED));
         TRANSITIONS.put(RUNNING, EnumSet.of(SUCCEEDED, FAILED, CANCELLING, TIMED_OUT, COMPENSATING));
         TRANSITIONS.put(CANCELLING, EnumSet.of(CANCELLED));
-        TRANSITIONS.put(FAILED, EnumSet.of(COMPENSATING));
+        TRANSITIONS.put(FAILED, EnumSet.of(RUNNING, COMPENSATING));
         TRANSITIONS.put(COMPENSATING, EnumSet.of(COMPENSATED));
         TRANSITIONS.put(SUCCEEDED, EnumSet.noneOf(WorkflowExecutionStatus.class));
         TRANSITIONS.put(CANCELLED, EnumSet.noneOf(WorkflowExecutionStatus.class));

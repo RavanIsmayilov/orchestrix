@@ -76,6 +76,7 @@ class WorkflowApiTest {
 
     @Test
     void anExecutionSucceedsWhenTwoWorkersFinishItsLastTasksTogether() {
+        double succeededBefore = succeededExecutions();
         for (int i = 0; i < EXECUTIONS; i++) {
             HttpHeaders headers = new HttpHeaders(user);
             headers.set("Idempotency-Key", name + i);
@@ -93,8 +94,7 @@ class WorkflowApiTest {
             assertThat(send(HttpMethod.GET, workflow + "/executions/" + execution, null, user).get("status").asText())
                     .isEqualTo("SUCCEEDED");
         }
-        assertThat(http.getForObject("http://localhost:" + managementPort + "/actuator/prometheus", String.class))
-                .contains("orchestrix_executions_succeeded_total " + (double) EXECUTIONS);
+        assertThat(succeededExecutions() - succeededBefore).isEqualTo(EXECUTIONS);
     }
 
     @Test
@@ -119,6 +119,13 @@ class WorkflowApiTest {
     void unknownPathsAreNotServerErrors() {
         ResponseEntity<String> response = http.exchange("/api/v1/nothing", HttpMethod.GET, new HttpEntity<>(user), String.class);
         assertThat(response.getStatusCode().value()).isEqualTo(404);
+    }
+
+    private double succeededExecutions() {
+        return http.getForObject("http://localhost:" + managementPort + "/actuator/prometheus", String.class).lines()
+                .filter(line -> line.startsWith("orchestrix_executions_succeeded_total"))
+                .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
+                .sum();
     }
 
     private void finish(JsonNode task, HttpHeaders worker, CyclicBarrier barrier) {

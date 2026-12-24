@@ -3,10 +3,7 @@ package com.ravan.orchestrix.execution.service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
-import com.ravan.orchestrix.audit.entity.ActorType;
-import com.ravan.orchestrix.audit.service.AuditService;
 import com.ravan.orchestrix.common.config.OrchestrixProperties;
-import com.ravan.orchestrix.common.exception.ConflictException;
 import com.ravan.orchestrix.common.exception.LeaseException;
 import com.ravan.orchestrix.common.exception.NotFoundException;
 import com.ravan.orchestrix.common.security.TokenHasher;
@@ -18,6 +15,7 @@ import com.ravan.orchestrix.definition.repository.WorkflowVersionRepository;
 import com.ravan.orchestrix.event.EventPublisherService;
 import com.ravan.orchestrix.event.OrchestrixEventType;
 import com.ravan.orchestrix.execution.dto.ClaimedTaskResponse;
+import com.ravan.orchestrix.execution.entity.TaskAttemptStatus;
 import com.ravan.orchestrix.execution.entity.TaskExecution;
 import com.ravan.orchestrix.execution.entity.TaskExecutionStatus;
 import com.ravan.orchestrix.execution.entity.WorkflowExecution;
@@ -48,7 +46,7 @@ public class TaskLeaseService {
     private final CompensationService compensationService;
     private final BackoffCalculator backoffCalculator;
     private final EventPublisherService eventPublisherService;
-    private final AuditService auditService;
+    private final TaskAttemptRecorder attemptRecorder;
     private final OrchestrixMetrics metrics;
     private final OrchestrixProperties properties;
     private final TokenHasher tokenHasher;
@@ -60,7 +58,7 @@ public class TaskLeaseService {
                              GraphAccessor graphAccessor, TaskStateMachine taskStateMachine,
                              TaskGraphEngine taskGraphEngine, CompensationService compensationService,
                              BackoffCalculator backoffCalculator, EventPublisherService eventPublisherService,
-                             AuditService auditService, OrchestrixMetrics metrics, OrchestrixProperties properties,
+                             TaskAttemptRecorder attemptRecorder, OrchestrixMetrics metrics, OrchestrixProperties properties,
                              TokenHasher tokenHasher, ObjectMapper objectMapper) {
         this.taskExecutionRepository = taskExecutionRepository;
         this.workflowExecutionRepository = workflowExecutionRepository;
@@ -72,7 +70,7 @@ public class TaskLeaseService {
         this.compensationService = compensationService;
         this.backoffCalculator = backoffCalculator;
         this.eventPublisherService = eventPublisherService;
-        this.auditService = auditService;
+        this.attemptRecorder = attemptRecorder;
         this.metrics = metrics;
         this.properties = properties;
         this.tokenHasher = tokenHasher;
@@ -106,6 +104,7 @@ public class TaskLeaseService {
             task.setHeartbeatAt(Instant.now());
             task.setAttempt(task.getAttempt() + 1);
             taskExecutionRepository.save(task);
+            attemptRecorder.started(task, workerId);
 
             eventPublisherService.publish(tenantId, task.getId(), OrchestrixEventType.TASK_LEASED, null, null,
                     Map.of("taskKey", task.getTaskKey(), "workerId", workerId.toString(), "attempt", task.getAttempt()));
@@ -160,6 +159,7 @@ public class TaskLeaseService {
         task.setCompletedAt(Instant.now());
         task.setLastCompletionId(completionId);
         clearLease(task);
+        attemptRecorder.finished(task, TaskAttemptStatus.SUCCEEDED);
         taskExecutionRepository.save(task);
 
         releaseWorkerCapacity(tenantId, workerId);
@@ -196,6 +196,7 @@ public class TaskLeaseService {
         taskStateMachine.assertTransition(task.getStatus(), TaskExecutionStatus.FAILED);
         task.setStatus(TaskExecutionStatus.FAILED);
         clearLease(task);
+        attemptRecorder.finished(task, TaskAttemptStatus.FAILED, errorNode);
 
         if (retryable) {
             var delay = backoffCalculator.computeDelay(policy, nextAttempt);
@@ -218,46 +219,6 @@ public class TaskLeaseService {
 
         releaseWorkerCapacity(tenantId, workerId);
         progressExecution(task, execution);
-    }
-
-    @Transactional
-    public TaskExecution manualRetry(UUID tenantId, UUID actingUserId, UUID taskId) {
-        TaskExecution task = taskExecutionRepository.findByIdAndTenantId(taskId, tenantId)
-                .orElseThrow(() -> new NotFoundException("Task execution not found: " + taskId));
-        if (task.getStatus() != TaskExecutionStatus.DEAD_LETTERED) {
-            throw new ConflictException("Only dead-lettered tasks can be manually retried.");
-        }
-        taskStateMachine.assertTransition(task.getStatus(), TaskExecutionStatus.READY);
-        task.setStatus(TaskExecutionStatus.READY);
-        task.setAvailableAt(Instant.now());
-        clearLease(task);
-        taskExecutionRepository.save(task);
-        auditService.record(tenantId, actingUserId, ActorType.USER, "TASK_MANUAL_RETRY", "TaskExecution", task.getId(), Map.of());
-        eventPublisherService.publish(tenantId, task.getId(), OrchestrixEventType.TASK_READY, null, null,
-                Map.of("taskKey", task.getTaskKey(), "manual", true));
-        return task;
-    }
-
-    @Transactional
-    public TaskExecution skip(UUID tenantId, UUID actingUserId, UUID taskId, String resolution) {
-        TaskExecution task = taskExecutionRepository.findByIdAndTenantId(taskId, tenantId)
-                .orElseThrow(() -> new NotFoundException("Task execution not found: " + taskId));
-        if (task.getStatus() != TaskExecutionStatus.DEAD_LETTERED) {
-            throw new ConflictException("Only dead-lettered tasks can be skipped.");
-        }
-        WorkflowExecution execution = lockExecution(task);
-        ObjectNode output = objectMapper.createObjectNode();
-        output.put("skipped", true);
-        output.put("resolution", resolution == null ? "" : resolution);
-        taskStateMachine.assertTransition(task.getStatus(), TaskExecutionStatus.SUCCEEDED);
-        task.setStatus(TaskExecutionStatus.SUCCEEDED);
-        task.setOutput(output);
-        task.setCompletedAt(Instant.now());
-        taskExecutionRepository.save(task);
-        auditService.record(tenantId, actingUserId, ActorType.USER, "TASK_SKIPPED", "TaskExecution", task.getId(),
-                Map.of("resolution", String.valueOf(resolution)));
-        progressExecution(task, execution);
-        return task;
     }
 
     private WorkflowExecution lockExecution(TaskExecution task) {

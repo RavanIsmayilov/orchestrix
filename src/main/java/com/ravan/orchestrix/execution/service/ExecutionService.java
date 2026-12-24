@@ -136,6 +136,10 @@ public class ExecutionService {
 
     @Transactional(readOnly = true)
     public Page<WorkflowExecution> list(UUID tenantId, UUID workflowDefinitionId, WorkflowExecutionStatus status, Pageable pageable) {
+        if (workflowDefinitionId != null && status != null) {
+            return workflowExecutionRepository.findByTenantIdAndWorkflowDefinitionIdAndStatus(tenantId,
+                    workflowDefinitionId, status, pageable);
+        }
         if (workflowDefinitionId != null) {
             return workflowExecutionRepository.findByTenantIdAndWorkflowDefinitionId(tenantId, workflowDefinitionId, pageable);
         }
