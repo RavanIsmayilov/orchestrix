@@ -32,6 +32,9 @@ wait_for_app() {
   kube wait -n argocd "application/orchestrix-$1" --for=jsonpath='{.status.sync.status}'=Synced --timeout=180s
   kube rollout status -n "orchestrix-$1" deployment/orchestrix --timeout=300s
   kube wait -n argocd "application/orchestrix-$1" --for=jsonpath='{.status.health.status}'=Healthy --timeout=120s
+  # The ingress controller learns the route some seconds after the pods are ready.
+  curl --fail --silent --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors \
+    "http://$(host "$1"):$PORT/readyz"
 }
 
 up() {
