@@ -1,0 +1,25 @@
+name: Release
+
+# git tag v1.2.0 && git push origin v1.2.0
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and push the image
+        env:
+          IMAGE: ghcr.io/ravanismayilov/orchestrix
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          docker build --tag "$IMAGE:${GITHUB_REF_NAME#v}" .
+          docker push "$IMAGE:${GITHUB_REF_NAME#v}"

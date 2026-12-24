@@ -1,0 +1,99 @@
+# PostgreSQL, Redis and RabbitMQ for the local cluster. They keep no data.
+# In production use managed services or operators, and set their addresses in deploy/environments.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  selector:
+    matchLabels: {app: postgres}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_USER
+              value: orchestrix
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: orchestrix, key: DB_PASSWORD}}
+          readinessProbe:
+            exec:
+              command: [pg_isready, --host, 127.0.0.1, --username, orchestrix]
+            periodSeconds: 5
+            timeoutSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector: {app: redis}
+  ports: [{port: 6379}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  selector:
+    matchLabels: {app: redis}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: [--requirepass, $(REDIS_PASSWORD)]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: {secretKeyRef: {name: orchestrix, key: REDIS_PASSWORD}}
+          readinessProbe:
+            exec:
+              command: [redis-cli, ping]
+            periodSeconds: 5
+            timeoutSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  selector: {app: rabbitmq}
+  ports: [{port: 5672}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+spec:
+  selector:
+    matchLabels: {app: rabbitmq}
+  template:
+    metadata:
+      labels: {app: rabbitmq}
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4-alpine
+          env:
+            - name: RABBITMQ_DEFAULT_USER
+              value: orchestrix
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: {secretKeyRef: {name: orchestrix, key: RABBITMQ_PASSWORD}}
+          readinessProbe:
+            exec:
+              command: [rabbitmq-diagnostics, --quiet, check_port_connectivity]
+            periodSeconds: 5
+            timeoutSeconds: 15
