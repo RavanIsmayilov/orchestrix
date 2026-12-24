@@ -1,0 +1,41 @@
+# Defaults for every environment. deploy/environments holds the differences.
+image:
+  repository: ghcr.io/ravanismayilov/orchestrix
+  tag: ""  # required
+
+replicas: 1
+# Replaces `replicas` when enabled.
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  cpuPercent: 70
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 640Mi
+  limits:
+    # No CPU limit: throttling makes the start of a JVM several times slower.
+    memory: 640Mi
+
+ingress:
+  enabled: true
+  host: ""  # required
+  tlsSecret: ""
+
+# A secret with DB_PASSWORD, RABBITMQ_PASSWORD, REDIS_PASSWORD and JWT_SECRET.
+secretName: orchestrix
+
+# Environment variables, see .env.example.
+# Every pod opens DB_POOL_SIZE connections: keep pods x pool below max_connections of PostgreSQL.
+env:
+  DB_URL: jdbc:postgresql://postgres:5432/orchestrix
+  DB_USERNAME: orchestrix
+  DB_POOL_SIZE: 10
+  REDIS_HOST: redis
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USERNAME: orchestrix
+
+# The namespace that may read metrics from port 8081.
+monitoringNamespace: monitoring

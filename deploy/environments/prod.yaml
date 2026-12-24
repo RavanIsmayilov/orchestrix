@@ -1,0 +1,7 @@
+# Change the tag only to a version that runs in test: scripts/promote.sh does that.
+image:
+  tag: 1.1.0
+autoscaling:
+  enabled: true
+ingress:
+  host: orchestrix.prod.localhost

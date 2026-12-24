@@ -1,9 +1,11 @@
 package com.ravan.orchestrix.queue.consumer;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.ravan.orchestrix.event.ProcessedEvent;
 import com.ravan.orchestrix.event.ProcessedEventRepository;
 import com.ravan.orchestrix.queue.config.RabbitMqConfig;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -11,7 +13,6 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,18 +23,18 @@ public class AuditProjectionConsumer {
     private static final Logger log = LoggerFactory.getLogger(AuditProjectionConsumer.class);
 
     private final ProcessedEventRepository processedEventRepository;
-    private final Jackson2JsonMessageConverter messageConverter;
+    private final ObjectMapper objectMapper;
 
     public AuditProjectionConsumer(ProcessedEventRepository processedEventRepository,
-                                    Jackson2JsonMessageConverter messageConverter) {
+                                    ObjectMapper objectMapper) {
         this.processedEventRepository = processedEventRepository;
-        this.messageConverter = messageConverter;
+        this.objectMapper = objectMapper;
     }
 
     @RabbitListener(queues = RabbitMqConfig.EVENTS_QUEUE)
     @Transactional
-    public void onEvent(Message message) {
-        JsonNode envelope = (JsonNode) messageConverter.fromMessage(message);
+    public void onEvent(Message message) throws IOException {
+        JsonNode envelope = objectMapper.readTree(message.getBody());
         UUID eventId = UUID.fromString(envelope.get("eventId").asText());
         if (processedEventRepository.existsById(eventId)) {
             return;

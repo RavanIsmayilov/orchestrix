@@ -1,7 +1,7 @@
 package com.ravan.orchestrix.definition.dag;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.ravan.orchestrix.definition.dto.GraphDefinitionDto;
 import com.ravan.orchestrix.definition.dto.TaskDefinitionDto;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package com.ravan.orchestrix.audit.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.ravan.orchestrix.audit.entity.ActorType;
 import com.ravan.orchestrix.audit.entity.AuditRecord;
 import com.ravan.orchestrix.audit.repository.AuditRecordRepository;

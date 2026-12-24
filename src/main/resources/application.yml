@@ -15,6 +15,9 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        # jjwt brings Jackson 2, which Hibernate would choose, but the entities use Jackson 3.
+        type:
+          json_format_mapper: org.hibernate.type.format.jackson.Jackson3JsonFormatMapper
         format_sql: false
   flyway:
     enabled: true
@@ -34,7 +37,6 @@ spring:
     publisher-returns: true
     listener:
       simple:
-        acknowledge-mode: manual
         retry:
           enabled: true
           max-attempts: 3
@@ -71,6 +73,9 @@ orchestrix:
     default-timeout-seconds: ${EXECUTION_DEFAULT_TIMEOUT_SECONDS:3600}
 
 management:
+  # Not reachable through the ingress, because /actuator/prometheus needs no login.
+  server:
+    port: ${MANAGEMENT_PORT:8081}
   endpoints:
     web:
       exposure:
@@ -80,6 +85,8 @@ management:
       show-details: when-authorized
       probes:
         enabled: true
+        # /livez and /readyz on the main port, so that a probe fails when that port hangs.
+        add-additional-paths: true
   health:
     redis:
       enabled: true

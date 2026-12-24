@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +27,11 @@ public class OutboxRelayService {
 
     private final OutboxEventRepository outboxEventRepository;
     private final RabbitTemplate rabbitTemplate;
-    private final Jackson2JsonMessageConverter messageConverter;
+    private final JacksonJsonMessageConverter messageConverter;
     private final OrchestrixProperties properties;
 
     public OutboxRelayService(OutboxEventRepository outboxEventRepository, RabbitTemplate rabbitTemplate,
-                               Jackson2JsonMessageConverter messageConverter, OrchestrixProperties properties) {
+                               JacksonJsonMessageConverter messageConverter, OrchestrixProperties properties) {
         this.outboxEventRepository = outboxEventRepository;
         this.rabbitTemplate = rabbitTemplate;
         this.messageConverter = messageConverter;

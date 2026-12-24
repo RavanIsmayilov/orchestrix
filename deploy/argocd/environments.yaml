@@ -1,0 +1,40 @@
+# One Argo CD application per environment, from the same chart.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: orchestrix
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - environment: test
+            automated: true
+          # A person starts every production release in Argo CD.
+          - environment: prod
+            automated: false
+  template:
+    metadata:
+      name: "orchestrix-{{ .environment }}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/RavanIsmayilov/orchestrix
+        targetRevision: main
+        path: deploy/chart
+        helm:
+          releaseName: orchestrix
+          valueFiles: ["../environments/{{ .environment }}.yaml"]
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "orchestrix-{{ .environment }}"
+  templatePatch: |
+    {{- if .automated }}
+    spec:
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+    {{- end }}

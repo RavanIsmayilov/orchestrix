@@ -8,6 +8,7 @@ import com.ravan.orchestrix.execution.repository.TaskExecutionRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ public class RetryDispatchScheduler {
     }
 
     @Scheduled(fixedDelayString = "5000")
+    @SchedulerLock(name = "orchestrix-dispatch-due-retries")
     @Transactional
     public void dispatchDueRetries() {
         List<TaskExecution> due = taskExecutionRepository.findDueRetries(Instant.now());

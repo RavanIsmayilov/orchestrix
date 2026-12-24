@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose up --detach --wait
+      - run: mvn --batch-mode --no-transfer-progress test
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+      - run: shellcheck scripts/*.sh
+      - run: |
+          for environment in test prod; do
+            helm lint --strict deploy/chart --values "deploy/environments/$environment.yaml"
+          done
+
+  image:
+    name: Image scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build --tag orchestrix:ci .
+      - run: >-
+          docker run --rm --volume /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 orchestrix:ci
+
+  kubernetes:
+    name: Kubernetes and Argo CD
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REVISION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install k3d
+        run: |
+          curl --fail --silent --show-error --location --output /usr/local/bin/k3d \
+            https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64
+          chmod +x /usr/local/bin/k3d
+      - run: scripts/lab.sh up
+      - run: python3 scripts/smoke.py http://orchestrix.test.localhost:8088
+      - name: Argo CD undoes a manual change
+        run: |
+          kubectl scale -n orchestrix-test deployment/orchestrix --replicas=0
+          kubectl wait -n orchestrix-test deployment/orchestrix --for=jsonpath='{.spec.replicas}'=1 --timeout=60s
+      - name: Production waits for a person
+        run: test "$(kubectl get -n argocd application/orchestrix-prod -o jsonpath='{.status.sync.status}')" = OutOfSync
+      - run: scripts/lab.sh release
+      - run: python3 scripts/smoke.py http://orchestrix.prod.localhost:8088
+      - name: Other pods cannot read the metrics
+        run: |
+          get() { kubectl exec -n orchestrix-prod deployment/redis -- wget -q -T 5 -O /dev/null "$1"; }
+          get http://orchestrix/readyz
+          if get http://orchestrix:8081/actuator/prometheus; then exit 1; fi
+      - run: scripts/lab.sh rollout
+      - run: scripts/lab.sh failures
+      - if: failure()
+        run: |
+          kubectl get applications -n argocd -o yaml | tail -80
+          kubectl get pods -A
+          kubectl logs -n orchestrix-test deployment/orchestrix --tail=60

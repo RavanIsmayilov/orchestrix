@@ -1,6 +1,6 @@
 package com.ravan.orchestrix.execution.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.ravan.orchestrix.definition.dag.DagValidator;
 import com.ravan.orchestrix.definition.dag.GraphAccessor;
 import com.ravan.orchestrix.definition.dto.GraphDefinitionDto;

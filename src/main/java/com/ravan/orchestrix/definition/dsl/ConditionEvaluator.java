@@ -1,6 +1,6 @@
 package com.ravan.orchestrix.definition.dsl;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.ravan.orchestrix.common.exception.ValidationException;
 import java.util.List;
 import org.springframework.stereotype.Component;

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: orchestrix
+description: Orchestrix API and scheduler
+version: 1.0.0

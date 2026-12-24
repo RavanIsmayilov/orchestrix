@@ -39,8 +39,7 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
             workerApiKeyRepository.findByKeyHash(hash)
                     .filter(WorkerApiKey::isActive)
                     .ifPresent(key -> {
-                        key.setLastUsedAt(Instant.now());
-                        workerApiKeyRepository.save(key);
+                        workerApiKeyRepository.touch(key.getId(), Instant.now());
                         AuthenticatedWorker principal = new AuthenticatedWorker(key.getWorkerId(), key.getTenantId(), key.getId());
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());

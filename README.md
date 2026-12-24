@@ -4,7 +4,7 @@ A distributed workflow and background-job orchestration engine, built as a modul
 
 ## Stack
 
-Java 21, Spring Boot 3.4, Spring Security (JWT + API keys), Spring Data JPA, PostgreSQL 16, Flyway, Redis, RabbitMQ, MapStruct, springdoc-openapi.
+Java 21, Spring Boot 4.2, Spring Security (JWT + API keys), Spring Data JPA, PostgreSQL 16, Flyway, Redis, RabbitMQ, MapStruct, springdoc-openapi.
 
 ## Core concepts
 
@@ -18,17 +18,27 @@ Java 21, Spring Boot 3.4, Spring Security (JWT + API keys), Spring Data JPA, Pos
 - **Outbox & events** — domain events written to an outbox table in the same transaction as the state change, relayed to RabbitMQ with publisher confirms and an idempotent consumer.
 - **Scheduler** — cron and one-time schedules, timezone-aware, misfire policies (SKIP/FIRE_ONCE/CATCH_UP_LIMITED), cross-instance lock via ShedLock so only one instance fires a given tick.
 
-## Setup
+## Run locally
 
-1. Copy `.env.example` to `.env` and adjust values for your environment.
-2. Start PostgreSQL 16, Redis, and RabbitMQ.
-3. Create a database and role matching `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`.
-4. Export the `.env` variables into your shell.
+Needs Java 21, Maven and Docker.
 
-## Run
-
-```
+```bash
+docker compose up --wait      # PostgreSQL, Redis and RabbitMQ
 mvn spring-boot:run
+python3 scripts/smoke.py      # runs a workflow through the API
 ```
 
-Flyway migrations run automatically on startup. API docs at `/swagger-ui.html`.
+The defaults fit `compose.yaml`. `.env.example` lists all settings. Flyway migrations run on startup. The API docs are at <http://localhost:8080/swagger-ui.html>; health and Prometheus metrics are on port 8081 under `/actuator`.
+
+`mvn test` needs the same three services.
+
+## Kubernetes
+
+Argo CD deploys the [Helm chart](deploy/chart) to a test and a production environment:
+
+```bash
+scripts/lab.sh up        # k3d cluster with Argo CD and the test environment
+scripts/lab.sh release   # production, which a person always starts
+```
+
+The [Kubernetes guide](docs/kubernetes.md) covers releases, rollback, scaling and what to do when a pod fails. CI runs all of it on every push, including a rollout under load and five broken deployments.

@@ -1,8 +1,8 @@
 package com.ravan.orchestrix.execution.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -37,10 +37,10 @@ public class TaskInputResolver {
         JsonNode current = context;
         for (String segment : path.split("\\.")) {
             if (current == null || current.isMissingNode() || current.isNull()) {
-                return com.fasterxml.jackson.databind.node.NullNode.getInstance();
+                return tools.jackson.databind.node.NullNode.getInstance();
             }
             current = current.get(segment);
         }
-        return current == null ? com.fasterxml.jackson.databind.node.NullNode.getInstance() : current;
+        return current == null ? tools.jackson.databind.node.NullNode.getInstance() : current;
     }
 }
