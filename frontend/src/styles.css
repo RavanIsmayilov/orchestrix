@@ -56,6 +56,7 @@
   }
 
   .react-flow {
+    --xy-background-color: transparent;
     --xy-attribution-background-color: transparent;
   }
 
