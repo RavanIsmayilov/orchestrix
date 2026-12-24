@@ -2,9 +2,13 @@
 
 A distributed workflow and background-job orchestration engine, built as a modular monolith on Spring Boot. Workflows are defined as versioned, immutable DAGs; executions are driven by a persistent state machine with worker leasing, retries with backoff, dead-letter handling, saga-style compensation, and a transactional outbox for event delivery.
 
+![An execution with a failed task: its place in the workflow, the timeline and every attempt](docs/images/execution.png)
+
 ## Stack
 
-Java 21, Spring Boot 4.2, Spring Security (JWT + API keys), Spring Data JPA, PostgreSQL 16, Flyway, Redis, RabbitMQ, MapStruct, springdoc-openapi.
+Backend: Java 21, Spring Boot 4.2, Spring Security (JWT + API keys), Spring Data JPA, PostgreSQL 16, Flyway, Redis, RabbitMQ, MapStruct, springdoc-openapi.
+
+Frontend: React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Base UI, React Flow, TanStack Query and Router, React Hook Form, Zod. Tested with Vitest and Playwright.
 
 ## Core concepts
 
@@ -20,17 +24,43 @@ Java 21, Spring Boot 4.2, Spring Security (JWT + API keys), Spring Data JPA, Pos
 
 ## Run locally
 
-Needs Java 21, Maven and Docker.
+Needs Java 21, Maven, Node.js 24 and Docker.
 
 ```bash
 docker compose up --wait      # PostgreSQL, Redis and RabbitMQ
+npm --prefix frontend ci
+npm --prefix frontend run build
 mvn spring-boot:run
-python3 scripts/smoke.py      # runs a workflow through the API
+python3 scripts/demo.py       # creates a shop with workers, and prints how to sign in
 ```
+
+Open <http://localhost:8080>. One courier task in the demo fails often, so there is always something to retry or skip.
 
 The defaults fit `compose.yaml`. `.env.example` lists all settings. Flyway migrations run on startup. The API docs are at <http://localhost:8080/swagger-ui.html>; health and Prometheus metrics are on port 8081 under `/actuator`.
 
-`mvn test` needs the same three services.
+`mvn test` needs the same three services. `scripts/smoke.py` runs one workflow through the API.
+
+## Frontend
+
+![The editor of a workflow draws the tasks while you change the definition](docs/images/workflow.png)
+
+| Page | What you do there |
+| --- | --- |
+| Executions | Follow a run on the graph and the timeline, see each attempt, retry or skip a task, cancel |
+| Workflows | Change the definition, save a draft, publish a version, start it |
+| Schedules | Start a workflow by cron, pause and resume |
+| Workers | Add a worker and get its key, see its load, stop new tasks |
+| Dead letter | Retry or skip the tasks that used all their attempts |
+
+The code is in `frontend/src`: `routes` holds the pages, `features` one folder per subject, and `shared` the parts that every feature uses. Spring Boot serves the build, so one image holds the whole application.
+
+```bash
+cd frontend
+npm run dev      # http://localhost:5173, sends /api to port 8080
+npm run check    # lint and format
+npm test
+npm run e2e      # needs npm run build; starts the backend when it is not running
+```
 
 ## Kubernetes
 

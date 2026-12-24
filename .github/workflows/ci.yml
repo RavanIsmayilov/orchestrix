@@ -29,6 +29,30 @@ jobs:
             helm lint --strict deploy/chart --values "deploy/environments/$environment.yaml"
           done
 
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose up --detach --wait
+      - run: npm run e2e
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+
   image:
     name: Image scan
     runs-on: ubuntu-24.04
