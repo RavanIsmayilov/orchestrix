@@ -2,6 +2,8 @@
 
 A distributed workflow and background-job orchestration engine, built as a modular monolith on Spring Boot. Workflows are defined as versioned, immutable DAGs; executions are driven by a persistent state machine with worker leasing, retries with backoff, dead-letter handling, saga-style compensation, and a transactional outbox for event delivery.
 
+[Live demo](https://orchestrix-eight.vercel.app): the frontend with sample data. It simulates the backend in the browser, so nothing is sent to a server.
+
 ![An execution with a failed task: its place in the workflow, the timeline and every attempt](docs/images/execution.png)
 
 ## Stack
@@ -61,6 +63,8 @@ npm run check    # lint and format
 npm test
 npm run e2e      # needs npm run build; starts the backend when it is not running
 ```
+
+`npm run build:demo` builds the live demo, in which `src/demo` takes the place of the backend.
 
 ## Kubernetes
 
